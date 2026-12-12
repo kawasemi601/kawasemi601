@@ -18,7 +18,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 
-FEED_URL = "https://blogs.oracle.com/ai-and-datascience/rss"
+FEED_URL = "https://blogs.oracle.com/ai-and-datascience/feed"
 OUTPUT_PATH = Path(__file__).resolve().parents[1] / "oracle-ai-news.json"
 DEEPL_URL_OVERRIDE = os.environ.get("DEEPL_API_URL")
 
