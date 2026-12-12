@@ -1,0 +1,59 @@
+name: Update Oracle AI news
+
+on:
+  schedule:
+    - cron: "0 0 * * *" # 毎日09:00 JST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  update-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out the site
+        uses: actions/checkout@v6
+
+      - name: Check for DeepL API key
+        id: deepl
+        shell: bash
+        env:
+          DEEPL_AUTH_KEY: ${{ secrets.DEEPL_AUTH_KEY }}
+        run: |
+          if [[ -n "$DEEPL_AUTH_KEY" ]]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "DEEPL_AUTH_KEY is not configured; skipping this scheduled run."
+          fi
+
+      - name: Fetch RSS and translate articles
+        if: steps.deepl.outputs.configured == 'true'
+        env:
+          DEEPL_AUTH_KEY: ${{ secrets.DEEPL_AUTH_KEY }}
+        run: python3 scripts/update_oracle_ai_news.py
+
+      - name: Configure GitHub Pages
+        if: steps.deepl.outputs.configured == 'true'
+        uses: actions/configure-pages@v5
+
+      - name: Upload the site
+        if: steps.deepl.outputs.configured == 'true'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: .
+
+      - name: Deploy the updated site
+        if: steps.deepl.outputs.configured == 'true'
+        id: deployment
+        uses: actions/deploy-pages@v5
