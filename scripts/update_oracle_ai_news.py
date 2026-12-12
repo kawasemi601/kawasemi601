@@ -19,7 +19,7 @@ from pathlib import Path
 
 FEED_URL = "https://blogs.oracle.com/ai-and-datascience/rss"
 OUTPUT_PATH = Path(__file__).resolve().parents[1] / "oracle-ai-news.json"
-DEEPL_URL = os.environ.get("DEEPL_API_URL", "https://api-free.deepl.com/v2/translate")
+DEEPL_URL_OVERRIDE = os.environ.get("DEEPL_API_URL")
 
 
 class TextExtractor(HTMLParser):
@@ -62,10 +62,15 @@ def translate(texts: list[str]) -> list[str]:
     key = os.environ.get("DEEPL_AUTH_KEY")
     if not key:
         raise RuntimeError("Set DEEPL_AUTH_KEY in the environment before running this script.")
+    url = DEEPL_URL_OVERRIDE or (
+        "https://api-free.deepl.com/v2/translate"
+        if key.endswith(":fx")
+        else "https://api.deepl.com/v2/translate"
+    )
     fields: list[tuple[str, str]] = [("target_lang", "JA")]
     fields.extend(("text", text) for text in texts)
     request = urllib.request.Request(
-        DEEPL_URL,
+        url,
         data=urllib.parse.urlencode(fields).encode("utf-8"),
         headers={"Authorization": f"DeepL-Auth-Key {key}", "Content-Type": "application/x-www-form-urlencoded"},
         method="POST",
