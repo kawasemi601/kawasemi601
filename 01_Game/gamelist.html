@@ -11,9 +11,18 @@
     *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.7;overflow-x:hidden}body:before{content:"";position:fixed;z-index:0;pointer-events:none;inset:-30%;background:radial-gradient(ellipse at 22% 22%,rgba(41,67,153,.23),transparent 35%),radial-gradient(ellipse at 78% 38%,rgba(69,35,132,.2),transparent 32%),radial-gradient(ellipse at 55% 90%,rgba(17,91,119,.15),transparent 36%);filter:blur(48px)}a{color:inherit;text-decoration:none}.wrap{width:min(1000px,calc(100% - 48px));margin-inline:auto}.topbar,main,footer{position:relative;z-index:1}.topbar{height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:11px;font-size:13px;font-weight:700}.brand-mark{width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(115,245,227,.45);border-radius:10px;color:var(--cyan);box-shadow:0 0 25px rgba(115,245,227,.12)}.back{color:#b9c4d7;font-size:12px;transition:color .2s}.back:hover{color:var(--cyan)}.hero{padding:76px 0 38px}.eyebrow{display:flex;align-items:center;gap:10px;color:var(--cyan);font:10px var(--mono);letter-spacing:.18em;text-transform:uppercase}.eyebrow:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}h1{margin:18px 0 12px;font-size:clamp(30px,5vw,48px);line-height:1.25;letter-spacing:-.04em}.gradient{background:linear-gradient(105deg,#f5f7ff 8%,#b8c9ff 50%,#79f4df 100%);-webkit-background-clip:text;background-clip:text;color:transparent}.lead{max-width:640px;margin:0;color:var(--muted);font-size:14px;line-height:2}.game-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;padding:18px 0 86px}.game-card{position:relative;display:flex;min-height:230px;flex-direction:column;padding:25px;border:1px solid rgba(180,146,255,.42);border-radius:9px;background:linear-gradient(145deg,rgba(42,39,75,.88),rgba(14,20,38,.96));transition:transform .22s,border-color .22s,box-shadow .22s}.game-card:hover{transform:translateY(-3px);border-color:rgba(180,146,255,.82);box-shadow:0 14px 36px rgba(93,70,157,.2)}.game-card:focus-visible,.back:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}.badge{align-self:flex-start;padding:5px 9px;border-radius:4px;background:rgba(180,146,255,.16);color:#d1bdff;font:9px var(--mono);letter-spacing:.1em}.game-card h2{margin:17px 0 8px;font-size:19px;line-height:1.45}.game-card p{margin:0;color:#aeb9cd;font-size:12px;line-height:1.9}.card-footer{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:20px;color:#cbb8ff;font-size:11px}.card-footer span:last-child{font-size:17px}.footer{display:flex;justify-content:space-between;gap:20px;padding:22px 0 30px;border-top:1px solid var(--line);color:#8994aa;font-size:10px}.footer a{color:var(--cyan)}
     @media(max-width:640px){.wrap{width:calc(100% - 36px)}.topbar{height:70px}.brand{font-size:11px}.hero{padding:57px 0 24px}.game-grid{grid-template-columns:1fr;gap:12px;padding-bottom:60px}.game-card{min-height:205px;padding:22px}.footer{flex-direction:column;gap:8px}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}}
+    /* Living deep-space backdrop */
+    body{background:#050711}
+    body:before{inset:-18%;background:radial-gradient(ellipse at 18% 30%,rgba(67,53,170,.3),transparent 38%),radial-gradient(ellipse at 74% 34%,rgba(24,104,157,.24),transparent 34%),radial-gradient(ellipse at 64% 78%,rgba(127,47,135,.2),transparent 38%),radial-gradient(ellipse at 38% 68%,rgba(19,110,124,.16),transparent 32%);filter:blur(52px);animation:nebulaDrift 32s ease-in-out infinite alternate}
+    body:after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(4,6,17,.12),rgba(5,7,17,.28) 55%,rgba(5,7,17,.66));}
+    #starfield{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.92}
+    .topbar,main,footer{z-index:1}
+    @keyframes nebulaDrift{0%{transform:translate3d(-2%,0,0) scale(1)}100%{transform:translate3d(2%,1.5%,0) scale(1.08)}}
+    @media(prefers-reduced-motion:reduce){body:before{animation:none}}
   </style>
 </head>
 <body>
+  <canvas id="starfield" aria-hidden="true"></canvas>
   <header class="wrap topbar"><a class="brand" href="../index.html"><span class="brand-mark">✳</span><span>AI Agent ERP Lab</span></a><a class="back" href="../index.html">トップページへ戻る ←</a></header>
   <main class="wrap">
     <section class="hero"><div class="eyebrow">ERP LEARNING GAMES</div><h1><span class="gradient">ERP習得ゲーム</span></h1><p class="lead">業務の流れやAIエージェントとの協働を、ゲームを通して体験できます。プレイしたいゲームを選んでください。</p></section>
@@ -32,5 +41,32 @@
     </section>
   </main>
   <footer class="wrap footer"><span>© 2026 AI AGENT ERP LAB</span><a href="../index.html">AI Agent ERP Lab トップページ</a></footer>
+  <script>
+    (() => {
+      const canvas=document.getElementById('starfield'),ctx=canvas.getContext('2d');
+      const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let w=0,h=0,stars=[],frame=0,start=performance.now(),galaxyLayer=null,galaxySparkles=[];
+      const rand=(a,b)=>a+Math.random()*(b-a);
+      function resize(){const dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);stars=Array.from({length:Math.min(300,Math.floor(w*h/5600))},()=>({x:Math.random()*w,y:Math.random()*h,r:rand(.25,1.5),a:rand(.32,.9),s:rand(.002,.012),p:rand(0,Math.PI*2),c:Math.random()<.2?'#a8e5ff':'#fff'}));buildGalaxy();}
+      function buildGalaxy(){
+        galaxyLayer=document.createElement('canvas');galaxyLayer.width=Math.ceil(w);galaxyLayer.height=Math.ceil(h);const g=galaxyLayer.getContext('2d');
+        const cx=w*.73,cy=h*.39,rx=Math.max(48,Math.min(w*.15,h*.24,205)),ry=rx*.34;galaxySparkles=Array.from({length:46},(_,n)=>{const a=n*2.399963,r=Math.sqrt((n*0.61803398875)%1);return{x:Math.cos(a)*rx*(.15+r*.95),y:Math.sin(a)*ry*(.2+r*1.25),r:.45+(n*7%9)*.16,p:n*2.17,s:.003+(n%6)*.001};});g.save();g.translate(cx,cy);g.rotate(-.3);
+        let z=g.createRadialGradient(0,0,4,0,0,rx*1.6);z.addColorStop(0,'rgba(255,245,224,.72)');z.addColorStop(.045,'rgba(255,224,224,.42)');z.addColorStop(.18,'rgba(209,170,255,.25)');z.addColorStop(.48,'rgba(112,132,255,.17)');z.addColorStop(.76,'rgba(43,178,224,.10)');z.addColorStop(1,'rgba(25,67,140,0)');g.fillStyle=z;g.beginPath();g.ellipse(0,0,rx*1.55,ry*3.25,0,0,Math.PI*2);g.fill();
+        for(let arm=0;arm<2;arm++)for(let strand=0;strand<5;strand++){const phase=arm*Math.PI+strand*.055,startR=rx*(.08+strand*.012);g.beginPath();for(let k=0;k<=260;k++){const q=k/260,a=phase+q*5.65,r=startR+q*rx*.88,x=Math.cos(a)*r,y=Math.sin(a)*r*.39;if(!k)g.moveTo(x,y);else g.lineTo(x,y);}const grad=g.createLinearGradient(-rx,-ry,rx,ry);grad.addColorStop(0,'rgba(111,202,255,0)');grad.addColorStop(.25,strand%2?'rgba(171,145,255,.15)':'rgba(105,203,255,.19)');grad.addColorStop(.55,'rgba(244,204,255,.24)');grad.addColorStop(.78,'rgba(115,189,255,.13)');grad.addColorStop(1,'rgba(109,184,255,0)');g.strokeStyle=grad;g.lineWidth=rx*(.035+strand*.003);g.lineCap='round';g.shadowColor=strand%2?'#9e8bff':'#67caff';g.shadowBlur=34;g.stroke();g.shadowBlur=0;}
+        for(let arm=0;arm<2;arm++){g.beginPath();for(let k=0;k<=200;k++){const q=k/200,a=arm*Math.PI+q*5.65+.12,r=rx*(.15+q*.76),x=Math.cos(a)*r,y=Math.sin(a)*r*.39;if(!k)g.moveTo(x,y);else g.lineTo(x,y);}g.strokeStyle='rgba(12,18,48,.28)';g.lineWidth=rx*.025;g.lineCap='round';g.stroke();}
+        for(let n=0;n<1450;n++){const q=(n*.61803398875)%1,arm=n%2,a=arm*Math.PI+q*5.65+Math.sin(n*12.989)*.11,r=rx*(.11+q*.82),x=Math.cos(a)*r,y=Math.sin(a)*r*.39,sz=.35+(n*37%13)/10;g.globalAlpha=.12+(n*19%67)/100;g.fillStyle=n%7===0?'#ffe4d0':n%3===0?'#9deaff':'#e4d7ff';g.beginPath();g.arc(x,y,sz,0,Math.PI*2);g.fill();}g.globalAlpha=1;
+        z=g.createRadialGradient(0,0,0,0,0,rx*.2);z.addColorStop(0,'rgba(255,255,245,.98)');z.addColorStop(.07,'rgba(255,237,215,.9)');z.addColorStop(.2,'rgba(255,211,229,.55)');z.addColorStop(.48,'rgba(222,178,255,.19)');z.addColorStop(1,'rgba(220,178,255,0)');g.fillStyle=z;g.beginPath();g.arc(0,0,rx*.2,0,Math.PI*2);g.fill();g.restore();
+      }
+            function galaxy(t){
+        if(galaxyLayer)ctx.drawImage(galaxyLayer,0,0);
+        const cx=w*.73,cy=h*.39,rx=Math.max(48,Math.min(w*.15,h*.24,205));
+        ctx.save();ctx.translate(cx,cy);ctx.rotate(-.3);
+        for(const s of galaxySparkles){const pulse=.35+.65*(.5+.5*Math.sin(t*s.s+s.p));ctx.globalAlpha=pulse;ctx.fillStyle='#e8f5ff';ctx.shadowColor='#9bdfff';ctx.shadowBlur=7+s.r*4;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();if(pulse>.78&&s.r>1){ctx.globalAlpha=(pulse-.65)*1.4;ctx.lineWidth=.55;ctx.beginPath();ctx.moveTo(s.x-3*s.r,s.y);ctx.lineTo(s.x+3*s.r,s.y);ctx.moveTo(s.x,s.y-3*s.r);ctx.lineTo(s.x,s.y+3*s.r);ctx.strokeStyle='#e8f5ff';ctx.stroke();}}
+        ctx.restore();ctx.globalAlpha=1;
+      }      function comet(t){const p=((t-start)%52000)/52000,x=w*(1.16-p*1.48),y=h*(.17+p*.34),tail=Math.min(190,w*.2),a=.28,g=ctx.createLinearGradient(x,y,x+Math.cos(a)*tail,y-Math.sin(a)*tail);g.addColorStop(0,'rgba(188,238,255,.95)');g.addColorStop(.28,'rgba(111,194,255,.38)');g.addColorStop(1,'rgba(120,126,255,0)');ctx.save();ctx.lineWidth=2;ctx.strokeStyle=g;ctx.shadowColor='#9ee8ff';ctx.shadowBlur=13;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*tail,y-Math.sin(a)*tail);ctx.stroke();ctx.fillStyle='#f3fcff';ctx.shadowBlur=22;ctx.beginPath();ctx.arc(x,y,2.2,0,Math.PI*2);ctx.fill();ctx.restore();}
+      function draw(now){ctx.clearRect(0,0,w,h);const t=reduced?start:now;galaxy(t);for(const s of stars){ctx.globalAlpha=reduced?s.a:s.a*(.7+.3*Math.sin(frame*s.s+s.p));ctx.fillStyle=s.c;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();if(s.r>1.2){ctx.globalAlpha*=.2;ctx.beginPath();ctx.arc(s.x,s.y,s.r*3,0,Math.PI*2);ctx.fill();}}ctx.globalAlpha=1;comet(t);frame++;if(!reduced)requestAnimationFrame(draw);}
+      addEventListener('resize',resize,{passive:true});resize();draw(start);
+    })();
+  </script>
 </body>
 </html>
