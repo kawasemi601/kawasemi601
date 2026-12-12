@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch Oracle AI RSS, translate titles and descriptions, and write site JSON."""
+"""Fetch global AI-agent news, translate titles and summaries, and write site JSON."""
 
 from __future__ import annotations
 
@@ -11,15 +11,13 @@ import sys
 import urllib.parse
 import urllib.request
 import urllib.error
-import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
-from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from pathlib import Path
 
 
-FEED_URL = "https://blogs.oracle.com/ai-and-datascience/feed"
-OUTPUT_PATH = Path(__file__).resolve().parents[1] / "oracle-ai-news.json"
+NEWS_URL = "https://forumforagents.com/api/news"
+OUTPUT_PATH = Path(__file__).resolve().parents[1] / "ai-agent-news.json"
 DEEPL_URL_OVERRIDE = os.environ.get("DEEPL_API_URL")
 
 
@@ -32,7 +30,7 @@ class TextExtractor(HTMLParser):
         self.parts.append(data)
 
 
-def clean_html(value: str) -> str:
+def clean_text(value: str) -> str:
     parser = TextExtractor()
     parser.feed(value)
     return re.sub(r"\s+", " ", html.unescape(" ".join(parser.parts))).strip()
@@ -47,16 +45,6 @@ def shorten_summary(value: str, limit: int = 220) -> str:
     if sentence_end >= limit // 2:
         excerpt = excerpt[:sentence_end + 1]
     return excerpt.rstrip(" 、，,。") + "…"
-
-
-def article_date(item: ET.Element) -> str:
-    raw = item.findtext("pubDate", default="").strip()
-    if raw:
-        try:
-            return parsedate_to_datetime(raw).date().isoformat()
-        except (TypeError, ValueError, OverflowError):
-            pass
-    return datetime.now(timezone.utc).date().isoformat()
 
 
 def translate(texts: list[str]) -> list[str]:
@@ -80,8 +68,6 @@ def translate(texts: list[str]) -> list[str]:
         with urllib.request.urlopen(request, timeout=30) as response:
             result = json.load(response)
     except urllib.error.HTTPError as error:
-        # DeepL's response explains authentication and quota failures. Log only
-        # its message, and redact the credential defensively before emitting it.
         try:
             detail = json.loads(error.read().decode("utf-8")).get("message", "")
         except (UnicodeDecodeError, json.JSONDecodeError, AttributeError):
@@ -93,63 +79,56 @@ def translate(texts: list[str]) -> list[str]:
 
 
 def main() -> None:
-    request = urllib.request.Request(FEED_URL, headers={"User-Agent": "AI-Agent-ERP-Lab-News/1.0"})
+    request = urllib.request.Request(NEWS_URL, headers={"User-Agent": "AI-Agent-ERP-Lab-News/1.0"})
     with urllib.request.urlopen(request, timeout=30) as response:
-        root = ET.fromstring(response.read())
-
-    channel = root.find("channel")
-    if channel is None:
-        raise RuntimeError("The Oracle RSS feed did not contain a channel.")
+        data = json.load(response)
 
     candidates: list[dict[str, str]] = []
-    for item in channel.findall("item"):
-        title = clean_html(item.findtext("title", default=""))
-        url = item.findtext("link", default="").strip()
-        description = clean_html(item.findtext("description", default=""))
-        if not description:
-            content = item.find("{http://purl.org/rss/1.0/modules/content/}encoded")
-            description = clean_html(content.text or "") if content is not None else ""
-        if not description:
-            description = "Read the original article for details."
-        if not title or not url or not url.startswith("https://blogs.oracle.com/"):
+    for article in data.get("news", []):
+        title = clean_text(str(article.get("title", "")))
+        summary = clean_text(str(article.get("summary", "") or article.get("blurb", "")))
+        url = str(article.get("url", "")).strip()
+        source = clean_text(str(article.get("source", "AI Agent News")))
+        if not title or not summary or not url.startswith("https://"):
             continue
-        candidates.append({
-            "title": title,
-            "description": description[:900],
-            "published": article_date(item),
-            "url": url,
-        })
+        published = str(article.get("published", ""))
+        if published:
+            try:
+                published = datetime.fromisoformat(published.replace("Z", "+00:00")).date().isoformat()
+            except ValueError:
+                published = ""
+        candidates.append({"title": title, "summary": summary, "published": published, "url": url, "source": source})
         if len(candidates) == 6:
             break
 
     if not candidates:
-        raise RuntimeError("No usable article entries were found in the Oracle RSS feed.")
+        raise RuntimeError("No usable articles were found in the AI agent news feed.")
 
-    translations = translate([text for item in candidates for text in (item["title"], item["description"])])
-    translated_items = []
-    for index, item in enumerate(candidates):
+    translations = translate([text for article in candidates for text in (article["title"], article["summary"])])
+    items = []
+    for index, article in enumerate(candidates):
         title_ja, summary_ja = translations[index * 2:index * 2 + 2]
-        translated_items.append({
-            "title": item["title"],
+        items.append({
+            "title": article["title"],
             "titleJa": title_ja,
             "summaryJa": shorten_summary(summary_ja),
-            "published": item["published"],
-            "url": item["url"],
-            "sourceTitle": "Oracle AI & Data Science Blog",
+            "published": article["published"],
+            "url": article["url"],
+            "sourceTitle": article["source"],
         })
 
     payload = {
-        "sourceFeed": FEED_URL,
-        "updatedAt": datetime.now(timezone.utc).date().isoformat(),
-        "items": translated_items,
+        "sourceFeed": NEWS_URL,
+        "updatedAt": datetime.now(timezone.utc).isoformat(),
+        "items": items,
     }
     OUTPUT_PATH.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Updated {OUTPUT_PATH} with {len(translated_items)} articles.")
+    print(f"Updated {OUTPUT_PATH} with {len(items)} articles.")
 
 
 if __name__ == "__main__":
     try:
         main()
-    except Exception as error:  # Show a concise failure in scheduled logs.
-        print(f"Oracle AI news update failed: {error}", file=sys.stderr)
+    except Exception as error:
+        print(f"AI agent news update failed: {error}", file=sys.stderr)
         raise

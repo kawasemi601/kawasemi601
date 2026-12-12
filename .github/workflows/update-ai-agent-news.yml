@@ -1,4 +1,4 @@
-name: Update Oracle AI news
+name: Update AI Agent news
 
 on:
   schedule:
@@ -37,11 +37,11 @@ jobs:
             echo "DEEPL_AUTH_KEY is not configured; skipping this scheduled run."
           fi
 
-      - name: Fetch RSS and translate articles
+      - name: Fetch AI agent news and translate articles
         if: steps.deepl.outputs.configured == 'true'
         env:
           DEEPL_AUTH_KEY: ${{ secrets.DEEPL_AUTH_KEY }}
-        run: python3 scripts/update_oracle_ai_news.py
+        run: python3 scripts/update_ai_agent_news.py
 
       - name: Configure GitHub Pages
         if: steps.deepl.outputs.configured == 'true'
