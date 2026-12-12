@@ -10,6 +10,7 @@ import re
 import sys
 import urllib.parse
 import urllib.request
+import urllib.error
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -75,8 +76,19 @@ def translate(texts: list[str]) -> list[str]:
         headers={"Authorization": f"DeepL-Auth-Key {key}", "Content-Type": "application/x-www-form-urlencoded"},
         method="POST",
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        result = json.load(response)
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            result = json.load(response)
+    except urllib.error.HTTPError as error:
+        # DeepL's response explains authentication and quota failures. Log only
+        # its message, and redact the credential defensively before emitting it.
+        try:
+            detail = json.loads(error.read().decode("utf-8")).get("message", "")
+        except (UnicodeDecodeError, json.JSONDecodeError, AttributeError):
+            detail = ""
+        detail = str(detail).replace(key, "[REDACTED]")
+        suffix = f": {detail}" if detail else ""
+        raise RuntimeError(f"DeepL API request failed (HTTP {error.code}){suffix}") from None
     return [entry["text"] for entry in result["translations"]]
 
 
