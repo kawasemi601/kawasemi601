@@ -1,6 +1,14 @@
 name: Update AI Agent news
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "ai-agent-news.json"
+      - "scripts/update_ai_agent_news.py"
+      - ".github/workflows/update-ai-agent-news.yml"
   schedule:
     - cron: "0 0 * * *" # 毎日09:00 JST
   workflow_dispatch:
